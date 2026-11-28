@@ -111,8 +111,8 @@ class ModalBienvenidaAdmin(ctk.CTkToplevel):
             self.lbl_error.configure(text="Completa nombre, usuario y contraseña.")
             return
 
-        if len(password) < 4:
-            self.lbl_error.configure(text="La contraseña debe tener al menos 4 caracteres.")
+        if len(password) < 3:
+            self.lbl_error.configure(text="La contraseña debe tener al menos 3 caracteres.")
             return
 
         if password != confirmar:

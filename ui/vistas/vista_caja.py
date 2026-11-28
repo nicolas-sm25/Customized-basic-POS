@@ -525,22 +525,58 @@ class VistaCaja(ConfiguracionComponentes):
 
         self.procesar_agregado(producto, cantidad)
         
+    def _abrir_agregar_manual_con_codigo(self, codigo):
+        ventana_ppal = self.winfo_toplevel()
+        if hasattr(ventana_ppal, "mostrar_agregar_producto"):
+            ventana_ppal.mostrar_agregar_producto()
+            vista_add = getattr(ventana_ppal, "vista_actual", None)
+            if vista_add and hasattr(vista_add, "entry_codigo"):
+                vista_add.entry_codigo.delete(0, "end")
+                vista_add.entry_codigo.insert(0, codigo)
+                vista_add.entry_nombre.focus()
+
+    def _agregar_producto_recien_creado(self, producto, cantidad):
+        if producto:
+            self.panel_carrito.agregar_producto(producto, cantidad=cantidad)
+            self.entry_buscar_prod.delete(0, "end")
+            self.entry_buscar_prod.focus()
+            ventana_ppal = self.winfo_toplevel()
+            if hasattr(ventana_ppal, "actualizar_contador_notificaciones"):
+                ventana_ppal.actualizar_contador_notificaciones()
+
     def procesar_agregado(self, producto, cantidad):
-        """Valida el producto y lo envía al carrito de compras."""
+        """Valida el producto y lo envía al carrito de compras o abre el modal API si no existe."""
         if producto:
             if not producto.get('activo', True):
                 self.entry_buscar_prod.delete(0, 'end')
                 self.entry_buscar_prod.configure(placeholder_text="¡Producto inhabilitado!", placeholder_text_color="#d4ac0d")
                 self.after(1500, lambda: [self.entry_buscar_prod.configure(placeholder_text="Código o Nombre...", placeholder_text_color="gray")])
-                self.after(5, lambda: [self.entry_buscar_prod.focus()])    
+                self.after(5, lambda: [self.entry_buscar_prod.focus()])
                 return
-                
+
             self.panel_carrito.agregar_producto(producto, cantidad=cantidad)
             self.entry_buscar_prod.delete(0, 'end')
         else:
+            criterio = self.entry_buscar_prod.get().strip()
+            if "*" in criterio:
+                criterio = criterio.split("*", 1)[1].strip()
+
             self.entry_buscar_prod.delete(0, 'end')
-            self.entry_buscar_prod.configure(placeholder_text="¡Producto no encontrado!", placeholder_text_color=COLOR_FALLO)
-            self.after(1500, lambda: [self.entry_buscar_prod.configure(placeholder_text="Código o Nombre...", placeholder_text_color="gray"), self.entry_buscar_prod.focus()])
+            self.entry_buscar_prod.focus()
+
+            if criterio.isdigit():
+                from ui.modales.modal_busqueda_open_food_facts import ModalBusquedaAPI
+                ModalBusquedaAPI(
+                    self,
+                    codigo_barras=criterio,
+                    cantidad=cantidad,
+                    on_agregar_manual=self._abrir_agregar_manual_con_codigo,
+                    on_producto_creado=self._agregar_producto_recien_creado
+                )
+            else:
+                self.focus()
+                self.entry_buscar_prod.configure(placeholder_text="¡Producto no encontrado!", placeholder_text_color=COLOR_FALLO)
+                self.after(1500, lambda: [self.entry_buscar_prod.configure(placeholder_text="Código o Nombre...", placeholder_text_color="gray"), self.entry_buscar_prod.focus()])
 
     # --- DESHABILITADOR DE ATAJOS ---
     def destroy(self):
