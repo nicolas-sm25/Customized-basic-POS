@@ -114,8 +114,13 @@ class ModalCierreCaja:
         if not texto_limpio:
             self.lbl_diferencia.configure(text="Ingrese el valor físico.", text_color=COLOR_FALLO)
             return
-            
+
         efectivo_fisico = int(texto_limpio)
         diferencia = efectivo_fisico - self.efectivo_esperado
+        ventana_ppal = self.master.winfo_toplevel()
+
         self.modal.destroy()
         self.callback_confirmar(efectivo_fisico, diferencia)
+
+        if hasattr(ventana_ppal, "lanzar_backup_drive_background"):
+            ventana_ppal.lanzar_backup_drive_background()

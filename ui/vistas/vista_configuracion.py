@@ -1,6 +1,8 @@
 import json
 import os
 import shutil
+import threading
+
 from tkinter import filedialog
 import customtkinter as ctk
 from ui.componentes.configuracion_componentes import ConfiguracionComponentes
@@ -16,7 +18,11 @@ from bll.gestor_impresora import (
     abrir_cajon_monedero,
     imprimir_ticket_prueba
 )
-
+from bll.gestor_google_drive import (
+    desvincular_cuenta_drive,
+    obtener_estado_drive,
+    vincular_cuenta_drive,
+)
 class VistaConfiguracion(ConfiguracionComponentes):
     def __init__(self, master, callback_cerrar_sesion):
         super().__init__(master)
@@ -162,6 +168,59 @@ class VistaConfiguracion(ConfiguracionComponentes):
 
         else:
             nuevo_label(f_tienda, "🔒 Acceso restringido.\nSolo los administradores pueden editar nombre y logo.", fuente=("Arial", 13), color_texto=COLOR_FALLO).pack(pady=30)
+
+        # --- SECCIÓN GOOGLE DRIVE ---
+        nuevo_label(f_contenido, "Respaldo en la Nube (Google Drive)", fuente=("Arial", 16, "bold"), color_texto="#d4ac0d", poscicion="w").pack(anchor="w", pady=(25, 10))
+
+        frame_drive = nuevo_frame(f_contenido, color_fondo="#2b2b2b")
+        frame_drive.pack(fill="x", pady=5, padx=5)
+
+        if rol_usuario == "Administrador":
+            self.lbl_info_drive = nuevo_label(
+                frame_drive,
+                "",
+                fuente=("Arial", 12),
+                color_texto="#cccccc",
+                poscicion="w"
+            )
+            self.lbl_info_drive.pack(fill="x", padx=15, pady=(15, 10))
+
+            f_btns_drive = nuevo_frame(frame_drive, color_fondo="transparent")
+            f_btns_drive.pack(fill="x", padx=15, pady=(0, 15))
+
+            self.btn_vincular_drive = nuevo_boton(
+                f_btns_drive,
+                "Vincular Google Drive",
+                comando=self._accion_vincular_drive,
+                color_fondo=COLOR_EXITO,
+                color_hover=COLOR_EXITO_HOVER,
+                ancho=180
+            )
+            self.btn_vincular_drive.pack(side="left", padx=(0, 8))
+
+            self.btn_backup_ahora = nuevo_boton(
+                f_btns_drive,
+                "Respaldar ahora",
+                comando=self._accion_backup_ahora,
+                color_fondo="#1f538d",
+                color_hover="#14375e",
+                ancho=150
+            )
+            self.btn_backup_ahora.pack(side="left", padx=(0, 8))
+
+            self.btn_desvincular_drive = nuevo_boton(
+                f_btns_drive,
+                "Desvincular",
+                comando=self._accion_desvincular_drive,
+                color_fondo=COLOR_FALLO,
+                color_hover=COLOR_FALLO_HOVER,
+                ancho=120
+            )
+            self.btn_desvincular_drive.pack(side="left")
+
+            self._refrescar_estado_drive()
+        else:
+            nuevo_label(frame_drive, "🔒 Acceso restringido.\nSolo los administradores pueden gestionar el respaldo en la nube.", fuente=("Arial", 13), color_texto=COLOR_FALLO).pack(pady=30)
 
         # --- SECCIÓN: IMPRESORA TÉRMICA Y CAJÓN MONEDERO ---
         nuevo_label(f_contenido, "Impresora Térmica y Cajón Monedero", fuente=("Arial", 16, "bold"), color_texto="#d4ac0d", poscicion="w").pack(anchor="w", pady=(25, 10))
@@ -388,6 +447,60 @@ class VistaConfiguracion(ConfiguracionComponentes):
             self.after(3000, lambda: self.lbl_mensaje_img.configure(text=""))
         except Exception as e:
             self.lbl_mensaje_img.configure(text=f"Error al importar: {e}", text_color=COLOR_FALLO)
+
+    def _refrescar_estado_drive(self):
+        est = obtener_estado_drive()
+        if not est["librerias_ok"]:
+            self.lbl_info_drive.configure(
+                text="Faltan librerías de Google Drive. Ejecuta: pip install -r requirements.txt",
+                text_color=COLOR_FALLO
+            )
+            return
+
+        if est["vinculado"]:
+            self.lbl_info_drive.configure(
+                text=f"Estado: Vinculado ({est['correo']})  •  Último respaldo: {est['ultimo_backup']}",
+                text_color=COLOR_EXITO
+            )
+            self.btn_vincular_drive.configure(state="disabled")
+            self.btn_backup_ahora.configure(state="normal")
+            self.btn_desvincular_drive.configure(state="normal")
+        else:
+            aviso_cred = "" if est["credentials_ok"] else "  [Falta archivo credentials.json en configuraciones]"
+            self.lbl_info_drive.configure(
+                text=f"Estado: No vinculado (se respaldará automáticamente al cerrar caja al vincular){aviso_cred}",
+                text_color="#d4ac0d"
+            )
+            self.btn_vincular_drive.configure(state="normal")
+            self.btn_backup_ahora.configure(state="disabled")
+            self.btn_desvincular_drive.configure(state="disabled")
+
+    def _accion_vincular_drive(self):
+        self.btn_vincular_drive.configure(state="disabled", text="Abriendo navegador...")
+
+        def _worker():
+            exito, msg = vincular_cuenta_drive()
+            def _fin():
+                if not self.winfo_exists():
+                    return
+                self.btn_vincular_drive.configure(text="Vincular Google Drive")
+                self._refrescar_estado_drive()
+                if not exito:
+                    from tkinter import messagebox
+                    messagebox.showerror("Google Drive", msg)
+            self.after(0, _fin)
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def _accion_backup_ahora(self):
+        ventana_ppal = self.winfo_toplevel()
+        if hasattr(ventana_ppal, "lanzar_backup_drive_background"):
+            ventana_ppal.lanzar_backup_drive_background()
+            self.after(3500, self._refrescar_estado_drive)
+
+    def _accion_desvincular_drive(self):
+        desvincular_cuenta_drive()
+        self._refrescar_estado_drive()
 
     def refrescar_lista_impresoras(self):
         impresoras = listar_impresoras_windows()

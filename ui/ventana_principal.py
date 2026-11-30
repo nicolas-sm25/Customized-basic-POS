@@ -26,6 +26,7 @@ from bll.gestor_caja import obtener_caja_abierta, verificar_cierre_inesperado
 from bll.gestor_notificaciones import sincronizar_notificaciones_sistema, contar_notificaciones_activas
 from bll.gestor_impresora import abrir_cajon_monedero, impresora_esta_configurada
 from bll.gestor_usuarios import hay_usuarios_registrados
+from bll.gestor_google_drive import esta_backup_en_progreso, iniciar_respaldo_en_segundo_plano
 
 class VentanaPrincipal(ctk.CTk):
     def __init__(self, nombre_tienda= "TIENDA"):
@@ -159,6 +160,14 @@ class VentanaPrincipal(ctk.CTk):
             color_fondo="#797777", color_hover="#646363"
         )
         self.btn_config.grid(row=11, column=0, padx=20, pady=(8, 18))
+
+        self.lbl_estado_drive = nuevo_label(
+            self.frame_menu,
+            "",
+            fuente=("Arial", 11, "bold"),
+            color_texto="#4fa6ff"
+        )
+        self.lbl_estado_drive.grid(row=12, column=0, padx=15, pady=(0, 10))
 
         self.actualizar_contador_notificaciones()
         self.actualizar_estado_boton_cajon()
@@ -330,6 +339,24 @@ class VentanaPrincipal(ctk.CTk):
             self.vista_actual.destroy()
         self.vista_actual = VistaConfiguracion(self.frame_contenido, self.cerrar_sesion)
         self.vista_actual.pack(fill="both", expand=True, padx=20, pady=20)
+        
+    def lanzar_backup_drive_background(self):
+        def _al_iniciar():
+            self.lbl_estado_drive.configure(text="Subiendo backup...", text_color="#d4ac0d")
+
+        def _al_terminar(exito, mensaje):
+            def _actualizar_ui():
+                if not self.winfo_exists():
+                    return
+                if exito:
+                    self.lbl_estado_drive.configure(text="Backup OK", text_color=COLOR_EXITO)
+                    self.after(5000, lambda: self.lbl_estado_drive.configure(text=""))
+                else:
+                    self.lbl_estado_drive.configure(text="Error backup", text_color=COLOR_FALLO)
+                    self.after(6000, lambda: self.lbl_estado_drive.configure(text=""))
+            self.after(0, _actualizar_ui)
+
+        iniciar_respaldo_en_segundo_plano(on_inicio=_al_iniciar, on_fin=_al_terminar)
 
     # --- LÓGICA DE BLOQUEO DE CIERRE ---
     def intentar_cerrar_app(self):
@@ -337,13 +364,29 @@ class VentanaPrincipal(ctk.CTk):
         if obtener_caja_abierta():
             messagebox.showwarning("Cierre Denegado", "Debes hacer el Cierre de Caja antes de salir del programa.")
             return 
+        
+        if esta_backup_en_progreso():
+            messagebox.showwarning(
+                "Respaldo en curso",
+                "Se está subiendo una copia de seguridad de la base de datos a Google Drive.\n\n"
+                "Por favor espera unos segundos a que finalice antes de cerrar el programa."
+                )
+            return
         self.destroy()
 
     def cerrar_sesion(self):
         """Se ejecuta desde el botón de cerrar sesión en Configuración."""
         if obtener_caja_abierta():
             messagebox.showwarning("Cierre Denegado", "Debes hacer el Cierre de Caja antes de cerrar sesión.")
-            return 
+            return
+
+        if esta_backup_en_progreso():
+            messagebox.showwarning(
+                "Respaldo en curso",
+                "Se está subiendo una copia de seguridad de la base de datos a Google Drive.\n\n"
+                "Por favor espera unos segundos a que finalice antes de cerrar el programa."
+                )
+            return
 
         if self.vista_actual:
             self.vista_actual.destroy()

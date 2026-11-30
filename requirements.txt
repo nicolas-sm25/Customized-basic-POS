@@ -1,5 +1,8 @@
-customtkinter>=5.2.0
-SQLAlchemy>=2.0.0
-pillow>=10.0.0
-requests>=2.31.0
-pywin32>=312
+customtkinter>=5.2.0,<6.0.0
+SQLAlchemy>=2.0.0,<3.0.0
+pillow>=10.0.0,<13.0.0
+requests>=2.31.0,<3.0.0
+pywin32>=306
+google-api-python-client>=2.100.0,<3.0.0
+google-auth-httplib2>=0.2.0,<1.0.0
+google-auth-oauthlib>=1.2.0,<2.0.0
