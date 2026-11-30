@@ -20,6 +20,7 @@ from bll.gestor_impresora import (
 )
 from bll.gestor_google_drive import (
     desvincular_cuenta_drive,
+    establecer_backup_automatico,
     obtener_estado_drive,
     vincular_cuenta_drive,
 )
@@ -183,7 +184,18 @@ class VistaConfiguracion(ConfiguracionComponentes):
                 color_texto="#cccccc",
                 poscicion="w"
             )
-            self.lbl_info_drive.pack(fill="x", padx=15, pady=(15, 10))
+            self.lbl_info_drive.pack(fill="x", padx=15, pady=(15, 8))
+
+            self.var_backup_auto = ctk.BooleanVar(value=obtener_estado_drive()["backup_auto"])
+            self.chk_backup_auto = ctk.CTkCheckBox(
+                frame_drive,
+                text="Realizar backup automaticamente al cerrar caja",
+                variable=self.var_backup_auto,
+                command=self._toggle_backup_auto,
+                font=("Arial", 12),
+                text_color="#e0e0e0"
+            )
+            self.chk_backup_auto.pack(anchor="w", padx=15, pady=(0, 12))
 
             f_btns_drive = nuevo_frame(frame_drive, color_fondo="transparent")
             f_btns_drive.pack(fill="x", padx=15, pady=(0, 15))
@@ -450,6 +462,9 @@ class VistaConfiguracion(ConfiguracionComponentes):
 
     def _refrescar_estado_drive(self):
         est = obtener_estado_drive()
+        if hasattr(self, "var_backup_auto"):
+            self.var_backup_auto.set(est["backup_auto"])
+
         if not est["librerias_ok"]:
             self.lbl_info_drive.configure(
                 text="Faltan librerías de Google Drive. Ejecuta: pip install -r requirements.txt",
@@ -468,12 +483,15 @@ class VistaConfiguracion(ConfiguracionComponentes):
         else:
             aviso_cred = "" if est["credentials_ok"] else "  [Falta archivo credentials.json en configuraciones]"
             self.lbl_info_drive.configure(
-                text=f"Estado: No vinculado (se respaldará automáticamente al cerrar caja al vincular){aviso_cred}",
+                text=f"Estado: No vinculado{aviso_cred}",
                 text_color="#d4ac0d"
             )
             self.btn_vincular_drive.configure(state="normal")
             self.btn_backup_ahora.configure(state="disabled")
             self.btn_desvincular_drive.configure(state="disabled")
+
+    def _toggle_backup_auto(self):
+        establecer_backup_automatico(self.var_backup_auto.get())
 
     def _accion_vincular_drive(self):
         self.btn_vincular_drive.configure(state="disabled", text="Abriendo navegador...")

@@ -2,6 +2,7 @@ import customtkinter as ctk
 from ui.componentes.creador_componentes import *
 from bll.gestor_caja import obtener_resumen_caja
 from bll.gestor_ventas import obtener_ventas_pendientes
+from bll.gestor_google_drive import obtener_estado_drive
 
 class ModalCierreCaja:
     def __init__(self, master, caja_id, callback_confirmar):
@@ -122,5 +123,5 @@ class ModalCierreCaja:
         self.modal.destroy()
         self.callback_confirmar(efectivo_fisico, diferencia)
 
-        if hasattr(ventana_ppal, "lanzar_backup_drive_background"):
+        if obtener_estado_drive().get("backup_auto", True) and hasattr(ventana_ppal, "lanzar_backup_drive_background"):
             ventana_ppal.lanzar_backup_drive_background()

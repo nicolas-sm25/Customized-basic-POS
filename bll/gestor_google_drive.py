@@ -73,7 +73,13 @@ def obtener_estado_drive():
         "vinculado": vinculado,
         "correo": cfg.get("drive_correo", ""),
         "ultimo_backup": cfg.get("drive_ultimo_backup", "Nunca"),
+        "backup_auto": bool(cfg.get("drive_backup_auto", True)),
     }
+
+
+def establecer_backup_automatico(activo):
+    """Guarda la preferencia de respaldo automático al cerrar caja."""
+    _guardar_config_drive({"drive_backup_auto": bool(activo)})
 
 
 def _obtener_credenciales(interactivo=False):
@@ -205,7 +211,7 @@ def ejecutar_respaldo_drive():
         media = MediaFileUpload(ruta_temp, mimetype="application/x-sqlite3", resumable=False)
         servicio_drive.files().create(body=metadata, media_body=media, fields="id").execute()
 
-        fecha_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        fecha_str = datetime.now().strftime("%d-%m-%Y %I:%M:%S %p")
         _guardar_config_drive({"drive_ultimo_backup": fecha_str})
         return True, f"Respaldo completado en Drive ({fecha_str})."
 
