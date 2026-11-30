@@ -42,6 +42,7 @@ class VentanaPrincipal(ctk.CTk):
         self.usuario_actual = None
 
         self.carrito_guardado = []
+        self.ultimo_recibo_guardado = None
         self._ultimo_total_notificaciones = None
         self._timer_parpadeo_id = None
         self._estado_parpadeo = False
@@ -172,10 +173,15 @@ class VentanaPrincipal(ctk.CTk):
         self.actualizar_contador_notificaciones()
         self.actualizar_estado_boton_cajon()
 
-    def cambiar_vista(self, nueva_vista_clase):
+    def _respaldar_estado_caja(self):
+        if self.vista_actual and isinstance(self.vista_actual, VistaCaja):
+            if hasattr(self.vista_actual, 'panel_carrito'):
+                self.carrito_guardado = list(self.vista_actual.panel_carrito.items)
+            if hasattr(self.vista_actual, 'panel_recibo') and self.vista_actual.panel_recibo.ultima_venta_impresa:
+                self.ultimo_recibo_guardado = dict(self.vista_actual.panel_recibo.ultima_venta_impresa)
 
-        if self.vista_actual and isinstance(self.vista_actual, VistaCaja) and hasattr(self.vista_actual, 'panel_carrito'):
-            self.carrito_guardado = list(self.vista_actual.panel_carrito.items)
+    def cambiar_vista(self, nueva_vista_clase):
+        self._respaldar_estado_caja()
 
         if self.vista_actual:
             self.vista_actual.destroy()
@@ -335,6 +341,7 @@ class VentanaPrincipal(ctk.CTk):
             )
 
     def mostrar_configuracion(self):
+        self._respaldar_estado_caja()
         if self.vista_actual:
             self.vista_actual.destroy()
         self.vista_actual = VistaConfiguracion(self.frame_contenido, self.cerrar_sesion)
@@ -389,6 +396,8 @@ class VentanaPrincipal(ctk.CTk):
             return
 
         if self.vista_actual:
+            self.carrito_guardado = []
+            self.ultimo_recibo_guardado = None
             self.vista_actual.destroy()
             self.vista_actual = None
         for widget in self.frame_menu.winfo_children():

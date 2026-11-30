@@ -1,6 +1,7 @@
 import customtkinter as ctk
 from ui.componentes.creador_componentes import *
 from bll.gestor_caja import obtener_resumen_caja, obtener_detalles_turno
+from bll.gestor_impresora import modo_imprime_recibos, reimprimir_recibo_venta
 
 
 class ModalDetalleVentaIndividual:
@@ -68,9 +69,53 @@ class ModalDetalleVentaIndividual:
             color_texto=COLOR_EXITO,
             poscicion="e"
         ).pack(fill="x", pady=(8, 4), padx=5)
+        
+        f_pie_det = nuevo_frame(frame_ppal, color_fondo="transparent")
+        f_pie_det.pack(pady=(6, 0))
 
-        nuevo_boton(frame_ppal, "Cerrar (Esc)", comando=self.modal.destroy, color_fondo=COLOR_FALLO, color_hover=COLOR_FALLO_HOVER, ancho=140).pack(pady=(4, 0))
-        self.modal.bind("<Escape>", lambda e: self.modal.destroy())
+        if modo_imprime_recibos() and venta.get("detalles"):
+            items_reimp = [
+                {
+                    "cantidad": d.get("cantidad", 1),
+                    "nombre": d.get("producto", "Producto"),
+                    "precio_venta": d.get("precio_unitario", 0),
+                    "subtotal": d.get("subtotal", 0),
+                }
+                for d in venta["detalles"]
+            ]
+
+            def _reimprimir_esta_venta():
+                exito, msg = reimprimir_recibo_venta(
+                    venta_id=venta.get("id", ""),
+                    items=items_reimp,
+                    total=venta.get("total", 0),
+                    metodo_pago=venta.get("metodo_pago", "Efectivo"),
+                    fecha_str=venta.get("hora", ""),
+                    cajero=venta.get("cajero", ""),
+                )
+                from tkinter import messagebox
+                if exito:
+                    messagebox.showinfo("Reimpresión", "Recibo enviado a la impresora con marca de reimpresión.")
+                else:
+                    messagebox.showwarning("Reimpresión", msg)
+
+            nuevo_boton(
+                f_pie_det,
+                "Reimprimir recibo",
+                comando=_reimprimir_esta_venta,
+                color_fondo="#1f538d",
+                color_hover="#14375e",
+                ancho=165
+            ).pack(side="left", padx=6)
+
+        nuevo_boton(
+            f_pie_det,
+            "Cerrar (Esc)",
+            comando=self.modal.destroy,
+            color_fondo=COLOR_FALLO,
+            color_hover=COLOR_FALLO_HOVER,
+            ancho=140
+        ).pack(side="left", padx=6)
 
 
 class ModalVentasGuardadasTurno:

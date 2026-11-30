@@ -188,7 +188,7 @@ class VistaCaja(ConfiguracionComponentes):
         self.entry_buscar_prod.bind("<Return>", self.agregar_al_carrito)
         self.after(5, self.entry_buscar_prod.focus)
 
-        # --- INYECCIÓN DEL AUTOCOMPLETADO ---
+        # --- AUTOCOMPLETADO ---
         self.autocompletado = PanelAutocompletado(self.entry_buscar_prod, frame_izquierdo, self.frame_carrito, self.resultado_autocompletado)
 
         # --- TEXTO Y BOTONES PANEL DERECHO ---
@@ -257,6 +257,17 @@ class VistaCaja(ConfiguracionComponentes):
         
         # --- INICIALIZACIÓN GESTOR DEL MINI RECIBO ---
         self.panel_recibo = PanelRecibo(frame_recibo_container)
+        if getattr(ventana_ppal, 'ultimo_recibo_guardado', None):
+            rec = ventana_ppal.ultimo_recibo_guardado
+            self.panel_recibo.actualizar_recibo(
+                items=rec["items"],
+                total=rec["total"],
+                metodo_pago=rec["metodo_pago"],
+                entregado=rec["entregado"],
+                vueltas=rec["vueltas"],
+                cliente=rec["cliente"],
+                fecha_personalizada=rec["fecha"]
+            )
         
         self.actualizar_contador_guardadas()
 
@@ -406,6 +417,7 @@ class VistaCaja(ConfiguracionComponentes):
         if exito:
             self.verificar_estado_caja()
             ventana_ppal = self.winfo_toplevel()
+            ventana_ppal.ultimo_recibo_guardado = None
             if hasattr(ventana_ppal, "actualizar_contador_notificaciones"):
                 ventana_ppal.actualizar_contador_notificaciones()
             if hasattr(ventana_ppal, "actualizar_estado_boton_cajon"):
@@ -474,6 +486,9 @@ class VistaCaja(ConfiguracionComponentes):
                 vueltas=vueltas,
                 cliente=cliente_venta
             )
+
+            if self.panel_recibo.ultima_venta_impresa:
+                ventana_ppal.ultimo_recibo_guardado = dict(self.panel_recibo.ultima_venta_impresa)
 
             self.panel_carrito.vaciar()
             if hasattr(self.winfo_toplevel(), 'carrito_guardado'):

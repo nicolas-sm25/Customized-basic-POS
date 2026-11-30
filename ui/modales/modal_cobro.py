@@ -1,5 +1,6 @@
 import customtkinter as ctk
 from ui.componentes.creador_componentes import *
+from bll.gestor_impresora import cargar_config_impresora
 
 class ModalCobro:
     def __init__(self, master, total_actual, callback_procesar):
@@ -14,6 +15,11 @@ class ModalCobro:
 
         self.frame_principal = nuevo_frame(self.modal)
         self.frame_principal.pack(expand=True, fill="both", padx=20, pady=20)
+
+        cfg_imp = cargar_config_impresora()
+        self.modo_impresora = cfg_imp.get("modo", "desactivada")
+        valor_inicial_recibo = self.modo_impresora in ("ambos", "solo_imprimir")
+        self.var_imprimir_recibo = ctk.BooleanVar(value=valor_inicial_recibo)
 
         self.mostrar_seleccion_metodo()
 
@@ -35,6 +41,7 @@ class ModalCobro:
         frame_botones.pack(pady=20)
 
         def procesar_nequi():
+            self.debe_imprimir_recibo = bool(self.var_imprimir_recibo.get())
             self.callback_procesar("Nequi", self, self.total_num, 0)
 
         nuevo_boton(frame_botones, "Efectivo (Enter)", comando=self.mostrar_ingreso_efectivo, color_fondo=COLOR_EXITO, color_hover=COLOR_EXITO_HOVER, ancho=150).grid(row=0, column=0, padx=10)
@@ -45,6 +52,8 @@ class ModalCobro:
         self.modal.bind("<Escape>", lambda event: self.cerrar_modal())
         self.modal.bind("<Return>", lambda event: self.mostrar_ingreso_efectivo())
         self.modal.bind("<F12>", lambda event: self.mostrar_ingreso_efectivo())
+
+        self._agregar_checkbox_recibo(self.frame_principal)
 
     # --- INGRESO DE EFECTIVO Y VUELTAS ---
     def mostrar_ingreso_efectivo(self):
@@ -77,6 +86,8 @@ class ModalCobro:
         self.entry_efectivo.bind("<Escape>", lambda event: self.mostrar_seleccion_metodo())
         
         self.modal.after(50, self.entry_efectivo.focus)
+
+        self._agregar_checkbox_recibo(self.frame_principal)
 
     # --- CONTROL DE VUELTAS ---
     def calcular_cambio(self, event=None):
@@ -115,5 +126,18 @@ class ModalCobro:
         if vueltas < 0:
             self.lbl_error.configure(text=f"Falta dinero. Mínimo ${self.total_num:,}".replace(",", "."))
             return
-            
+
+        self.debe_imprimir_recibo = bool(self.var_imprimir_recibo.get())
         self.callback_procesar("Efectivo", self, entregado, vueltas)
+
+    def _agregar_checkbox_recibo(self, parent):
+        if self.modo_impresora == "desactivada":
+            return
+        chk = ctk.CTkCheckBox(
+            parent,
+            text="Imprimir recibo",
+            variable=self.var_imprimir_recibo,
+            font=("Arial", 13, "bold"),
+            text_color="#e0e0e0"
+        )
+        chk.pack(pady=(4, 8))

@@ -161,7 +161,8 @@ def _construir_bytes_recibo(
     recibido=0,
     cambio=0,
     cliente=None,
-    abrir_cajon=False
+    abrir_cajon=False,
+    linea_reimpresion=None
 ):
     ancho = int(cfg_imp.get("ancho_papel", 48))
     sep_doble = "=" * ancho + "\n"
@@ -252,6 +253,11 @@ def _construir_bytes_recibo(
         esp_cam = max(1, ancho - len(etq_cam) - len(val_cam))
         buf += _txt(f"{etq_cam}{' ' * esp_cam}{val_cam}\n")
 
+    if linea_reimpresion:
+        buf += ESC_ALIGN_CENTER
+        buf += _txt(sep_simple)
+        buf += _txt(f"{linea_reimpresion}\n")
+
     # --- PIE DE RECIBO ---
     buf += ESC_ALIGN_CENTER
     buf += _txt(sep_doble)
@@ -265,14 +271,17 @@ def _construir_bytes_recibo(
     return bytes(buf)
 
 
-def procesar_impresion_venta(venta_id, items, total, metodo_pago, recibido=0, cambio=0, cajero="", cliente=None):
-    """
-    Evalúa el modo configurado tras cobrar una venta:
-    - 'ambos': imprime recibo y abre cajón si fue en Efectivo.
-    - 'solo_imprimir': imprime recibo sin abrir cajón.
-    - 'solo_cajon': no imprime recibo y abre cajón si fue en Efectivo.
-    - 'desactivada': no hace nada.
-    """
+def procesar_impresion_venta(
+    venta_id,
+    items,
+    total,
+    metodo_pago,
+    recibido=0,
+    cambio=0,
+    cajero="",
+    cliente=None,
+    imprimir_recibo=None,
+):
     cfg = cargar_config_completa()
     nombre_tienda = cfg.get("nombre_tienda", "TIENDA")
     cfg_imp = cfg["impresora"]
@@ -284,14 +293,19 @@ def procesar_impresion_venta(venta_id, items, total, metodo_pago, recibido=0, ca
 
     es_efectivo = (metodo_pago == "Efectivo")
 
-    if modo == "solo_cajon":
-        if es_efectivo:
+    if imprimir_recibo is None:
+        debe_imprimir = modo in ("ambos", "solo_imprimir")
+    else:
+        debe_imprimir = bool(imprimir_recibo)
+
+    debe_abrir_cajon = modo in ("ambos", "solo_cajon") and es_efectivo
+
+    if not debe_imprimir:
+        if debe_abrir_cajon:
             return abrir_cajon_monedero(forzar_manual=False)
-        return True, "Pago por Nequi: cajón no requerido."
+        return True, "Recibo omitido por el usuario."
 
-    debe_abrir_cajon = (modo == "ambos" and es_efectivo)
     fecha_str = datetime.now().strftime("%d/%m/%Y %I:%M %p")
-
     bytes_ticket = _construir_bytes_recibo(
         nombre_tienda=nombre_tienda,
         cfg_imp=cfg_imp,
@@ -304,7 +318,7 @@ def procesar_impresion_venta(venta_id, items, total, metodo_pago, recibido=0, ca
         recibido=recibido,
         cambio=cambio,
         cliente=cliente,
-        abrir_cajon=debe_abrir_cajon
+        abrir_cajon=debe_abrir_cajon,
     )
     return _enviar_raw_impresora(impresora, bytes_ticket)
 
@@ -337,3 +351,50 @@ def imprimir_ticket_prueba(config_override=None):
         abrir_cajon=False
     )
     return _enviar_raw_impresora(cfg_imp.get("nombre_impresora", ""), bytes_ticket)
+
+def modo_imprime_recibos():
+    """Retorna True solo si la impresora está configurada y en modo 'ambos' o 'solo_imprimir'."""
+    if not impresora_esta_configurada():
+        return False
+    modo = cargar_config_impresora().get("modo", "desactivada")
+    return modo in ("ambos", "solo_imprimir")
+
+def reimprimir_recibo_venta(
+    venta_id,
+    items,
+    total,
+    metodo_pago,
+    fecha_str="",
+    recibido=0,
+    cambio=0,
+    cajero="",
+    cliente=None,
+):
+    """Reimprime un recibo existente sin abrir cajón y con marca de reimpresión"""
+    if not modo_imprime_recibos():
+        return False, "La impresora no está configurada en un modo de impresión de recibos."
+
+    cfg = cargar_config_completa()
+    nombre_tienda = cfg.get("nombre_tienda", "TIENDA")
+    cfg_imp = cfg["impresora"]
+    impresora = cfg_imp.get("nombre_impresora", "")
+
+    fecha_original = fecha_str or datetime.now().strftime("%d/%m/%Y %I:%M %p")
+    marca_reimpreso = f"Reimpreso el {datetime.now().strftime('%d-%m-%Y %I:%M %p')}"
+
+    bytes_ticket = _construir_bytes_recibo(
+        nombre_tienda=nombre_tienda,
+        cfg_imp=cfg_imp,
+        venta_id=venta_id,
+        fecha_str=fecha_original,
+        cajero=cajero,
+        metodo_pago=metodo_pago,
+        items=items,
+        total=total,
+        recibido=recibido,
+        cambio=cambio,
+        cliente=cliente,
+        abrir_cajon=False,
+        linea_reimpresion=marca_reimpreso,
+    )
+    return _enviar_raw_impresora(impresora, bytes_ticket)
