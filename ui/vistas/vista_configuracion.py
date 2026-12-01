@@ -10,6 +10,7 @@ from ui.componentes.creador_componentes import *
 from ui.modales.modal_usuarios import ModalUsuarios
 from dal.conexion_DB import SessionLocal, CARPETA_CONFIG, CARPETA_IMAGENES
 from dal.modelos.usuarios import Usuario
+from bll.gestor_usuarios import crear_usuario
 from bll.gestor_impresora import (
     MODOS_IMPRESORA,
     listar_impresoras_windows,
@@ -384,26 +385,14 @@ class VistaConfiguracion(ConfiguracionComponentes):
             self.lbl_mensaje_usuario.configure(text="Todos los campos son obligatorios.", text_color=COLOR_FALLO)
             return
 
-        sesion = SessionLocal()
-        try:
-            existente = sesion.query(Usuario).filter(Usuario.username == username).first()
-            if existente:
-                self.lbl_mensaje_usuario.configure(text="El usuario ya existe.", text_color=COLOR_FALLO)
-                return
-
-            nuevo_u = Usuario(nombre=nombre, username=username, password=password, rol=rol)
-            sesion.add(nuevo_u)
-            sesion.commit()
-
+        exito, resultado = crear_usuario(nombre, username, password, rol=rol)
+        if exito:
             self.lbl_mensaje_usuario.configure(text=f"¡Usuario '{username}' creado con éxito!", text_color=COLOR_EXITO)
             self.entry_nombre.delete(0, 'end')
             self.entry_username.delete(0, 'end')
             self.entry_password.delete(0, 'end')
-        except Exception as e:
-            sesion.rollback()
-            self.lbl_mensaje_usuario.configure(text=f"Error al registrar: {str(e)}", text_color=COLOR_FALLO)
-        finally:
-            sesion.close()
+        else:
+            self.lbl_mensaje_usuario.configure(text=resultado, text_color=COLOR_FALLO)
 
     def guardar_nombre_tienda(self):
         nuevo_nombre = self.entry_nombre_tienda.get().strip()
