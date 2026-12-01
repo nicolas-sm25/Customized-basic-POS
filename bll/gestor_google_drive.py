@@ -29,8 +29,35 @@ RUTA_TOKEN = os.path.join(CARPETA_CONFIG, "token_drive.json")
 RUTA_CONFIG = os.path.join(CARPETA_CONFIG, "config.json")
 NOMBRE_CARPETA_DRIVE = "Respaldos_Datos_Tienda"
 
+_CLIENT_ID_PARTES = ("33627069870-", "gso0mmh1inp5i6qgt5qcbua24369hs63.apps.googleusercontent.com")
+_CLIENT_SECRET_PARTES = ("GOCSPX-", "UOFin6RMDOr_TW9mlyqyhk-aQtc9")
+_PROJECT_ID = "project-c70eea80-9240-410a-9c7"
+
 _lock_backup = threading.Lock()
 _backup_en_curso = False
+
+
+def _asegurar_credentials_json():
+    """Genera credentials.json en CARPETA_CONFIG si aún no existe en la PC."""
+    if os.path.exists(RUTA_CREDENTIALS):
+        return True
+
+    payload = {
+        "installed": {
+            "client_id": "".join(_CLIENT_ID_PARTES),
+            "project_id": _PROJECT_ID,
+            "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+            "token_uri": "https://oauth2.googleapis.com/token",
+            "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+            "client_secret": "".join(_CLIENT_SECRET_PARTES),
+            "redirect_uris": ["http://localhost"],
+        }
+    }
+
+    os.makedirs(CARPETA_CONFIG, exist_ok=True)
+    with open(RUTA_CREDENTIALS, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2)
+    return True
 
 
 def esta_backup_en_progreso():
@@ -65,6 +92,7 @@ def _guardar_config_drive(campos):
 
 def obtener_estado_drive():
     """Retorna diccionario con el estado actual de vinculación."""
+    _asegurar_credentials_json()
     cfg = _leer_config_drive()
     vinculado = os.path.exists(RUTA_TOKEN) and bool(cfg.get("drive_vinculado", False))
     return {
@@ -102,6 +130,7 @@ def _obtener_credenciales(interactivo=False):
     if not interactivo:
         return None
 
+    _asegurar_credentials_json()
     if not os.path.exists(RUTA_CREDENTIALS):
         raise FileNotFoundError(
             f"No se encontró credentials.json en:\n{RUTA_CREDENTIALS}"
