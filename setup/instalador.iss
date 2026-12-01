@@ -18,11 +18,11 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "desktopicon"; Description: "Crear un acceso directo en el Escritorio"; GroupDescription: "Accesos directos:"
 
 [Files]
-; 1. Empaqueta todo el Sistema POS compilado por PyInstaller
-Source: "dist\POS_Tienda\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; 1. Empaqueta todo el Sistema POS compilado por PyInstaller desde la raíz del repo
+Source: "..\dist\POS_Tienda\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
-; 2. Empaqueta el driver de la impresora SAT en una carpeta temporal y lo borra al terminar
-Source: "drivers\SAT POS Printer Driver v2.7.1.4.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall
+; 2. Driver de la impresora SAT (ajusta la ruta si "drivers" está en la raíz o dentro de "setup")
+Source: "..\drivers\SAT POS Printer Driver v2.7.1.4.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall
 
 [Icons]
 Name: "{group}\Sistema POS Tienda"; Filename: "{app}\POS_Tienda.exe"
