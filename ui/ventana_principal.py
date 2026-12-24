@@ -28,6 +28,8 @@ from bll.gestor_impresora import abrir_cajon_monedero, impresora_esta_configurad
 from bll.gestor_usuarios import hay_usuarios_registrados
 from bll.gestor_google_drive import esta_backup_en_progreso, iniciar_respaldo_en_segundo_plano
 
+from bll.config_features import HABILITAR_GOOGLE_DRIVE
+
 class VentanaPrincipal(ctk.CTk):
     def __init__(self, nombre_tienda= "TIENDA"):
         super().__init__()
@@ -348,6 +350,10 @@ class VentanaPrincipal(ctk.CTk):
         self.vista_actual.pack(fill="both", expand=True, padx=20, pady=20)
         
     def lanzar_backup_drive_background(self):
+        
+        if not HABILITAR_GOOGLE_DRIVE:
+            return
+
         def _al_iniciar():
             self.lbl_estado_drive.configure(text="Subiendo backup...", text_color="#d4ac0d")
 

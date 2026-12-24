@@ -7,6 +7,8 @@ from datetime import datetime
 
 from dal.conexion_DB import CARPETA_CONFIG, RUTA_DB
 
+from bll.config_features import HABILITAR_GOOGLE_DRIVE
+
 try:
     from google.auth.transport.requests import Request
     from google.oauth2.credentials import Credentials
@@ -92,17 +94,31 @@ def _guardar_config_drive(campos):
 
 def obtener_estado_drive():
     """Retorna diccionario con el estado actual de vinculación."""
-    _asegurar_credentials_json()
-    cfg = _leer_config_drive()
-    vinculado = os.path.exists(RUTA_TOKEN) and bool(cfg.get("drive_vinculado", False))
-    return {
-        "librerias_ok": GOOGLE_LIBS_DISPONIBLES,
-        "credentials_ok": os.path.exists(RUTA_CREDENTIALS),
-        "vinculado": vinculado,
-        "correo": cfg.get("drive_correo", ""),
-        "ultimo_backup": cfg.get("drive_ultimo_backup", "Nunca"),
-        "backup_auto": bool(cfg.get("drive_backup_auto", True)),
-    }
+    
+    if not HABILITAR_GOOGLE_DRIVE:
+        return {
+            "librerias_ok": False,
+            "credentials_ok": False,
+            "vinculado": False,
+            "correo": "",
+            "ultimo_backup": "Nunca",
+            "backup_auto": False,
+        }
+
+    else:
+
+        _asegurar_credentials_json()
+        cfg = _leer_config_drive()
+        vinculado = os.path.exists(RUTA_TOKEN) and bool(cfg.get("drive_vinculado", False))
+
+        return {
+            "librerias_ok": GOOGLE_LIBS_DISPONIBLES,
+            "credentials_ok": os.path.exists(RUTA_CREDENTIALS),
+            "vinculado": vinculado,
+            "correo": cfg.get("drive_correo", ""),
+            "ultimo_backup": cfg.get("drive_ultimo_backup", "Nunca"),
+            "backup_auto": bool(cfg.get("drive_backup_auto", True)),
+        }
 
 
 def establecer_backup_automatico(activo):
@@ -146,19 +162,25 @@ def _obtener_credenciales(interactivo=False):
 
 def vincular_cuenta_drive():
     """Abre el navegador para autenticar Google Drive y guarda el correo asociado."""
-    try:
-        creds = _obtener_credenciales(interactivo=True)
-        servicio_oauth = build("oauth2", "v2", credentials=creds)
-        info_usuario = servicio_oauth.userinfo().get().execute()
-        correo = info_usuario.get("email", "Cuenta vinculada")
+    
+    if not HABILITAR_GOOGLE_DRIVE:
+        return False, "La funcionalidad de Google Drive está deshabilitada en la configuración."
 
-        _guardar_config_drive({
-            "drive_vinculado": True,
-            "drive_correo": correo,
-        })
-        return True, f"Cuenta vinculada: {correo}"
-    except Exception as e:
-        return False, f"No se pudo vincular Google Drive: {str(e)}"
+    else:
+
+        try:
+            creds = _obtener_credenciales(interactivo=True)
+            servicio_oauth = build("oauth2", "v2", credentials=creds)
+            info_usuario = servicio_oauth.userinfo().get().execute()
+            correo = info_usuario.get("email", "Cuenta vinculada")
+
+            _guardar_config_drive({
+                "drive_vinculado": True,
+                "drive_correo": correo,
+            })
+            return True, f"Cuenta vinculada: {correo}"
+        except Exception as e:
+            return False, f"No se pudo vincular Google Drive: {str(e)}"
 
 
 def desvincular_cuenta_drive():

@@ -7,6 +7,8 @@ import urllib.request
 
 import time
 
+from bll.config_features import HABILITAR_API_PRODUCTOS
+
 
 URL_OFF_V2 = "https://world.openfoodfacts.org/api/v2/product/{codigo}.json"
 URL_OFF_V0 = "https://world.openfoodfacts.org/api/v0/product/{codigo}.json"
@@ -178,15 +180,23 @@ def consultar_producto_api(codigo_barras, timeout=8):
 
 def consultar_producto_en_segundo_plano(codigo_barras, on_complete, timeout=30):
     """Ejecuta la consulta en un hilo demonio sin bloquear la UI."""
-    def _worker():
-        estado, datos, mensaje = consultar_producto_api(codigo_barras, timeout=timeout)
+    
+    if not HABILITAR_API_PRODUCTOS:
         if callable(on_complete):
-            on_complete(estado, datos, mensaje)
+            on_complete("DESHABILITADO", None, "La consulta de productos está deshabilitada.")
+        return None
+    
+    else:
 
-    hilo = threading.Thread(
-        target=_worker,
-        name=f"HiloConsultaAPI_{codigo_barras}",
-        daemon=True
-    )
-    hilo.start()
-    return hilo
+        def _worker():
+            estado, datos, mensaje = consultar_producto_api(codigo_barras, timeout=timeout)
+            if callable(on_complete):
+                on_complete(estado, datos, mensaje)
+
+        hilo = threading.Thread(
+            target=_worker,
+            name=f"HiloConsultaAPI_{codigo_barras}",
+            daemon=True
+        )
+        hilo.start()
+        return hilo

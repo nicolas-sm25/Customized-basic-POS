@@ -25,6 +25,8 @@ from bll.gestor_google_drive import (
     obtener_estado_drive,
     vincular_cuenta_drive,
 )
+
+from bll.config_features import HABILITAR_GOOGLE_DRIVE
 class VistaConfiguracion(ConfiguracionComponentes):
     def __init__(self, master, callback_cerrar_sesion):
         super().__init__(master)
@@ -172,68 +174,70 @@ class VistaConfiguracion(ConfiguracionComponentes):
             nuevo_label(f_tienda, "🔒 Acceso restringido.\nSolo los administradores pueden editar nombre y logo.", fuente=("Arial", 13), color_texto=COLOR_FALLO).pack(pady=30)
 
         # --- SECCIÓN GOOGLE DRIVE ---
-        nuevo_label(f_contenido, "Respaldo en la Nube (Google Drive)", fuente=("Arial", 16, "bold"), color_texto="#d4ac0d", poscicion="w").pack(anchor="w", pady=(25, 10))
+        
+        if HABILITAR_GOOGLE_DRIVE:
+            nuevo_label(f_contenido, "Respaldo en la Nube (Google Drive)", fuente=("Arial", 16, "bold"), color_texto="#d4ac0d", poscicion="w").pack(anchor="w", pady=(25, 10))
 
-        frame_drive = nuevo_frame(f_contenido, color_fondo="#2b2b2b")
-        frame_drive.pack(fill="x", pady=5, padx=5)
+            frame_drive = nuevo_frame(f_contenido, color_fondo="#2b2b2b")
+            frame_drive.pack(fill="x", pady=5, padx=5)
 
-        if rol_usuario == "Administrador":
-            self.lbl_info_drive = nuevo_label(
-                frame_drive,
-                "",
-                fuente=("Arial", 12),
-                color_texto="#cccccc",
-                poscicion="w"
-            )
-            self.lbl_info_drive.pack(fill="x", padx=15, pady=(15, 8))
+            if rol_usuario == "Administrador":
+                self.lbl_info_drive = nuevo_label(
+                    frame_drive,
+                    "",
+                    fuente=("Arial", 12),
+                    color_texto="#cccccc",
+                    poscicion="w"
+                )
+                self.lbl_info_drive.pack(fill="x", padx=15, pady=(15, 8))
 
-            self.var_backup_auto = ctk.BooleanVar(value=obtener_estado_drive()["backup_auto"])
-            self.chk_backup_auto = ctk.CTkCheckBox(
-                frame_drive,
-                text="Realizar backup automaticamente al cerrar caja",
-                variable=self.var_backup_auto,
-                command=self._toggle_backup_auto,
-                font=("Arial", 12),
-                text_color="#e0e0e0"
-            )
-            self.chk_backup_auto.pack(anchor="w", padx=15, pady=(0, 12))
+                self.var_backup_auto = ctk.BooleanVar(value=obtener_estado_drive()["backup_auto"])
+                self.chk_backup_auto = ctk.CTkCheckBox(
+                    frame_drive,
+                    text="Realizar backup automaticamente al cerrar caja",
+                    variable=self.var_backup_auto,
+                    command=self._toggle_backup_auto,
+                    font=("Arial", 12),
+                    text_color="#e0e0e0"
+                )
+                self.chk_backup_auto.pack(anchor="w", padx=15, pady=(0, 12))
 
-            f_btns_drive = nuevo_frame(frame_drive, color_fondo="transparent")
-            f_btns_drive.pack(fill="x", padx=15, pady=(0, 15))
+                f_btns_drive = nuevo_frame(frame_drive, color_fondo="transparent")
+                f_btns_drive.pack(fill="x", padx=15, pady=(0, 15))
 
-            self.btn_vincular_drive = nuevo_boton(
-                f_btns_drive,
-                "Vincular Google Drive",
-                comando=self._accion_vincular_drive,
-                color_fondo=COLOR_EXITO,
-                color_hover=COLOR_EXITO_HOVER,
-                ancho=180
-            )
-            self.btn_vincular_drive.pack(side="left", padx=(0, 8))
+                self.btn_vincular_drive = nuevo_boton(
+                    f_btns_drive,
+                    "Vincular Google Drive",
+                    comando=self._accion_vincular_drive,
+                    color_fondo=COLOR_EXITO,
+                    color_hover=COLOR_EXITO_HOVER,
+                    ancho=180
+                )
+                self.btn_vincular_drive.pack(side="left", padx=(0, 8))
 
-            self.btn_backup_ahora = nuevo_boton(
-                f_btns_drive,
-                "Respaldar ahora",
-                comando=self._accion_backup_ahora,
-                color_fondo="#1f538d",
-                color_hover="#14375e",
-                ancho=150
-            )
-            self.btn_backup_ahora.pack(side="left", padx=(0, 8))
+                self.btn_backup_ahora = nuevo_boton(
+                    f_btns_drive,
+                    "Respaldar ahora",
+                    comando=self._accion_backup_ahora,
+                    color_fondo="#1f538d",
+                    color_hover="#14375e",
+                    ancho=150
+                )
+                self.btn_backup_ahora.pack(side="left", padx=(0, 8))
 
-            self.btn_desvincular_drive = nuevo_boton(
-                f_btns_drive,
-                "Desvincular",
-                comando=self._accion_desvincular_drive,
-                color_fondo=COLOR_FALLO,
-                color_hover=COLOR_FALLO_HOVER,
-                ancho=120
-            )
-            self.btn_desvincular_drive.pack(side="left")
+                self.btn_desvincular_drive = nuevo_boton(
+                    f_btns_drive,
+                    "Desvincular",
+                    comando=self._accion_desvincular_drive,
+                    color_fondo=COLOR_FALLO,
+                    color_hover=COLOR_FALLO_HOVER,
+                    ancho=120
+                )
+                self.btn_desvincular_drive.pack(side="left")
 
-            self._refrescar_estado_drive()
-        else:
-            nuevo_label(frame_drive, "🔒 Acceso restringido.\nSolo los administradores pueden gestionar el respaldo en la nube.", fuente=("Arial", 13), color_texto=COLOR_FALLO).pack(pady=30)
+                self._refrescar_estado_drive()
+            else:
+                nuevo_label(frame_drive, "🔒 Acceso restringido.\nSolo los administradores pueden gestionar el respaldo en la nube.", fuente=("Arial", 13), color_texto=COLOR_FALLO).pack(pady=30)
 
         # --- SECCIÓN: IMPRESORA TÉRMICA Y CAJÓN MONEDERO ---
         nuevo_label(f_contenido, "Impresora Térmica y Cajón Monedero", fuente=("Arial", 16, "bold"), color_texto="#d4ac0d", poscicion="w").pack(anchor="w", pady=(25, 10))

@@ -1,10 +1,10 @@
 [Setup]
 AppName=Sistema POS Tienda
-AppVersion=2.1
+AppVersion=2.1 Retail
 DefaultDirName={autopf}\POS_Tienda
 DefaultGroupName=Sistema POS Tienda
 OutputDir=Output
-OutputBaseFilename=Instalador_POS_v2.1
+OutputBaseFilename=Instalador_POS_v2.1_Retail
 UninstallDisplayIcon={app}\POS_Tienda.exe
 Compression=lzma2/ultra64
 SolidCompression=yes

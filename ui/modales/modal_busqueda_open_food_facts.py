@@ -16,11 +16,14 @@ from ui.componentes.creador_componentes import (
 from bll.gestor_open_food_facts import consultar_producto_en_segundo_plano
 from bll.gestor_productos import agregar_producto, buscar_producto_por_codigo
 
+from bll.config_features import HABILITAR_API_PRODUCTOS
+
 
 class ModalBusquedaAPI:
     """Modal para registrar productos no encontrados en la DB mediante Open Food Facts/UPCitemdb o registro manual."""
 
     def __init__(self, master, codigo_barras, cantidad=1, on_agregar_manual=None, on_producto_creado=None):
+
         self.master = master
         self.codigo_barras = codigo_barras
         self.cantidad = cantidad
@@ -32,6 +35,11 @@ class ModalBusquedaAPI:
         self._paso_anim = 0
 
         self.modal = nuevo_modal(master.winfo_toplevel(), "Producto No Registrado", 480, 420)
+        if not HABILITAR_API_PRODUCTOS:
+            self.modal.withdraw()
+            self.modal.after(10, self._ir_a_manual)
+            return
+
         self.modal.focus_force()
         self.modal.bind("<Escape>", lambda e: self.cerrar())
 
@@ -123,6 +131,11 @@ class ModalBusquedaAPI:
 
     # --- CARGANDO EN SEGUNDO PLANO ---
     def iniciar_busqueda_api(self):
+        
+        if not HABILITAR_API_PRODUCTOS:
+            self._ir_a_manual()
+            return
+
         self._limpiar_contenedor()
         self.modal.geometry("470x300")
         try:
